@@ -202,3 +202,10 @@ SFINCS (Deltares), LISFLOOD-FP, Delft3D and TELEMAC are GPL-licensed; HEC-RAS / 
 - Taoyuan data only for now; other counties are architecture-reserved and not loaded; the address CSV is not in the repo (see `data/README.md`)
 - NCDR flood warnings (token) and CWA forecasts (authorization code) are not connected; no realtime data is fabricated
 - Binds 127.0.0.1 only with no login; add a reverse proxy and access control before exposing it
+
+<!-- related-projects -->
+## 相關專案 / Related projects
+
+- 台灣水資源開放系列入口 / Taiwan Water Open Series portal: https://github.com/thorughbred78ai-svg/taiwan-water-open-series
+- 全部公開專案 / All public projects: https://github.com/thorughbred78ai-svg?tab=repositories
+- 創作者 / Creator: HHHuang（MIT License）
