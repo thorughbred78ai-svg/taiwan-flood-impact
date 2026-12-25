@@ -1,0 +1,5 @@
+/target
+.env
+*.log
+# Large address-point CSV is obtained locally (see data/README.md)
+data/address_*.csv

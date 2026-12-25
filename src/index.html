@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台灣洪水影響評估引擎 Taiwan Flood Impact</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#f4f6f8;color:#1c2733}
+header{background:#0d3b57;color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0}header .sub{font-size:13px;opacity:.88;margin-top:3px}
+#langBtn{background:#fff;color:#0d3b57;border:0;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer}
+.warn{background:#fff3cd;border-bottom:1px solid #e3cf8a;padding:9px 18px;font-size:13px;line-height:1.6}
+main{display:grid;grid-template-columns:360px 1fr;gap:14px;padding:14px;max-width:1600px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid #d8e0e8;border-radius:10px;padding:14px;margin-bottom:14px}
+.panel h2{font-size:16px;margin:0 0 10px;color:#0d3b57}
+.hint{font-size:12.5px;color:#5a6b7a;line-height:1.65;margin:6px 0}
+label{display:block;font-size:13px;margin:8px 0 3px}
+select,input[type=number],input[type=text],textarea{width:100%;padding:7px;border:1px solid #b9c6d2;border-radius:6px;font-size:14px}
+textarea{height:74px;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{background:#0d6e9f;color:#fff;border:0;border-radius:7px;padding:9px 13px;cursor:pointer;font-size:14px;font-weight:600}
+.btn:hover{background:#0a5a84}.btn.ghost{background:#e8eff4;color:#0d3b57}.btn.small{padding:6px 10px;font-size:13px}
+.btn.active{background:#c0392b;color:#fff}
+.btnrow{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+#map{height:560px;border-radius:10px;border:1px solid #c4d2de;z-index:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.card{background:#eef5fa;border:1px solid #c9dcea;border-radius:9px;padding:11px}
+.card .k{font-size:12.5px;color:#46617a}.card .v{font-size:22px;font-weight:800;color:#0d3b57;margin-top:3px}
+.card .u{font-size:12px;color:#46617a}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid #e1e8ee;padding:6px 7px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+.err{color:#b42318;font-size:13.5px;min-height:18px}
+canvas{width:100%;height:220px}
+.chk{display:flex;align-items:center;gap:7px;font-size:13.5px;margin:6px 0}
+.chk input{width:auto}
+.legend{font-size:12.5px;line-height:1.8}
+.sw{display:inline-block;width:15px;height:11px;border:1px solid #888;vertical-align:-1px;margin-right:5px}
+.src{font-size:12.5px;line-height:1.65;border-top:1px solid #e1e8ee;padding:7px 0}
+.badge{display:inline-block;border-radius:9px;padding:1px 8px;font-size:11.5px;font-weight:700}
+.b-ok{background:#d9f0dd;color:#145c22}.b-no{background:#f6dcd8;color:#8c2418}.b-key{background:#fdeec9;color:#7a5600}
+footer{padding:14px 18px;font-size:12.5px;color:#5a6b7a;line-height:1.7;max-width:1600px;margin:auto}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 data-i18n="title"></h1><div class="sub" data-i18n="subtitle"></div></div>
+  <button id="langBtn" type="button">English</button>
+</header>
+<div class="warn" data-i18n="disclaimer"></div>
+<main>
+  <div>
+    <section class="panel">
+      <h2 data-i18n="scenarioTitle"></h2>
+      <label><span data-i18n="county"></span><select id="countySel"></select></label>
+      <div class="hint" id="countyNote"></div>
+      <label><span data-i18n="example"></span><select id="exampleSel"></select></label>
+      <label data-i18n="drawMode"></label>
+      <div class="btnrow">
+        <button class="btn ghost small" id="modePolygon" type="button" data-i18n="modePolygon"></button>
+        <button class="btn ghost small" id="modeRect" type="button" data-i18n="modeRect"></button>
+        <button class="btn ghost small" id="modeCircle" type="button" data-i18n="modeCircle"></button>
+        <button class="btn ghost small" id="finishShape" type="button" data-i18n="finishShape"></button>
+        <button class="btn ghost small" id="clearShape" type="button" data-i18n="clearShape"></button>
+      </div>
+      <div class="hint" id="drawHint"></div>
+      <div class="row">
+        <label><span data-i18n="radius"></span><input id="radiusM" type="number" value="1000" min="10" max="50000" step="50"></label>
+        <label><span data-i18n="shapeInfo"></span><input id="shapeInfo" type="text" readonly></label>
+      </div>
+      <label><span data-i18n="geojsonImport"></span>
+      <textarea id="geojsonText" data-i18n-ph="geojsonPh"></textarea></label>
+      <div class="btnrow"><button class="btn ghost small" id="geojsonBtn" type="button" data-i18n="geojsonApply"></button></div>
+      <label><span data-i18n="depthKind"></span>
+        <select id="depthKind">
+          <option value="uniform" data-i18n="depthUniform"></option>
+          <option value="bathtub" data-i18n="depthBathtub"></option>
+        </select></label>
+      <div id="uniformBox">
+        <label><span data-i18n="depthM"></span><input id="depthM" type="number" value="1" min="0.05" max="20" step="0.1"></label>
+        <div class="btnrow" id="depthPresets"></div>
+      </div>
+      <div id="bathtubBox" style="display:none">
+        <div class="row">
+          <label><span data-i18n="waterLevel"></span><input id="waterLevel" type="number" value="3" step="0.1"></label>
+          <label><span data-i18n="groundElev"></span><input id="groundElev" type="number" value="1" step="0.1"></label>
+        </div>
+        <label><span data-i18n="groundSlope"></span><input id="groundSlope" type="number" value="2" min="0" max="500" step="0.5"></label>
+        <div class="hint" data-i18n="bathtubHint"></div>
+      </div>
+      <div class="btnrow"><button class="btn" id="computeBtn" type="button" data-i18n="compute"></button></div>
+      <div class="err" id="errBox"></div>
+    </section>
+    <section class="panel">
+      <h2 data-i18n="lossTitle"></h2>
+      <div class="hint" data-i18n="lossHint"></div>
+      <div class="row">
+        <label><span data-i18n="unitValue"></span><input id="unitValue" type="number" value="1500000" min="0" step="10000"></label>
+        <label><span data-i18n="perCapita"></span><input id="perCapita" type="number" value="50000" min="0" step="1000"></label>
+      </div>
+      <label><span data-i18n="curveText"></span>
+      <textarea id="curveText" data-i18n-ph="curvePh"></textarea></label>
+      <canvas id="curveChart" width="640" height="300"></canvas>
+    </section>
+    <section class="panel">
+      <h2 data-i18n="layersTitle"></h2>
+      <label><span data-i18n="basemap"></span>
+        <select id="basemapSel">
+          <option value="osm">OpenStreetMap</option>
+          <option value="nlsc" data-i18n="basemapNlsc"></option>
+        </select></label>
+      <label class="chk"><input type="checkbox" id="layerWms" checked><span data-i18n="layerWms"></span></label>
+      <div id="wmsBox">
+        <select id="wmsScenario"></select>
+        <label><span data-i18n="opacity"></span> <span id="wmsOpVal">0.6</span>
+        <input type="range" id="wmsOpacity" min="0.1" max="1" step="0.05" value="0.6" style="width:100%"></label>
+        <div class="legend" id="wmsLegend"></div>
+        <div class="hint" data-i18n="wmsSource"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="layerVillages"><span data-i18n="layerVillages"></span></label>
+      <label class="chk"><input type="checkbox" id="layerShelters"><span data-i18n="layerShelters"></span></label>
+      <label class="chk"><input type="checkbox" id="layerFloodShelters"><span data-i18n="layerFloodShelters"></span></label>
+      <label class="chk"><input type="checkbox" id="layerResources"><span data-i18n="layerResources"></span></label>
+    </section>
+    <section class="panel">
+      <h2 data-i18n="sourcesTitle"></h2>
+      <div id="sourcesBox"></div>
+    </section>
+  </div>
+  <div>
+    <div id="map"></div>
+    <section class="panel" style="margin-top:14px">
+      <h2 data-i18n="resultTitle"></h2>
+      <div class="cards" id="cards"></div>
+      <div class="hint" id="methodNote"></div>
+      <div class="btnrow">
+        <button class="btn ghost small" id="exportCsv" type="button" data-i18n="exportCsv"></button>
+        <button class="btn ghost small" id="exportJson" type="button" data-i18n="exportJson"></button>
+      </div>
+      <h2 data-i18n="bandsTitle"></h2>
+      <canvas id="bandChart" width="900" height="300"></canvas>
+      <div id="bandsTable"></div>
+      <h2 style="margin-top:16px" data-i18n="villagesTitle"></h2>
+      <div id="villagesTable"></div>
+      <h2 style="margin-top:16px" data-i18n="facilitiesTitle"></h2>
+      <div id="facilitiesBox"></div>
+    </section>
+  </div>
+</main>
+<footer data-i18n="footer"></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const I18N={
+zh:{title:"台灣洪水影響評估引擎",subtitle:"taiwan-flood-impact｜台灣水資源開放系列｜創作者 HHHuang｜MIT 授權",
+disclaimer:"防災整備與規劃輔助工具：淹水潛勢為定量降雨情境模擬、僅供整備參考，非即時淹水預報；bathtub 為靜態水位近似、非水理模式；損失為參數可調的示範估計，非官方核定。NCDR 淹水預警需 token、CWA 需授權碼，均未串接、不假造資料。",
+scenarioTitle:"淹水情境",county:"縣市（架構可切換）",example:"範例情境",drawMode:"繪製淹水範圍（在地圖上點擊）",
+modePolygon:"多邊形",modeRect:"矩形",modeCircle:"圓形",finishShape:"完成多邊形",clearShape:"清除範圍",
+radius:"圓形半徑（公尺）",shapeInfo:"目前範圍",geojsonImport:"或匯入 GeoJSON 多邊形",
+geojsonPh:"貼上 GeoJSON Polygon / Feature / FeatureCollection…",geojsonApply:"套用 GeoJSON",
+depthKind:"深度模式",depthUniform:"均一深度情境",depthBathtub:"Bathtub 水位情境（簡化）",
+depthM:"淹水深度（公尺）",waterLevel:"水位高程（公尺）",groundElev:"中心地面高程（公尺）",
+groundSlope:"地面向外坡度（公尺/公里）",bathtubHint:"深度 = 水位 −（中心地面高程 + 坡度 × 距中心距離），小於 0 視為未淹。靜態近似：無流動演算、連通性、排水與堤防效應，非水理模式。",
+compute:"計算影響",lossTitle:"深度-損失曲線（參數公開可調）",
+lossHint:"示範參數，非官方核定：建物損失 = Σ 地址點單位價值 × 損失比例（深度）；人均損失以深度分帶代表深度估計。",
+unitValue:"每地址點單位價值（新台幣）",perCapita:"人均損失單位（新台幣）",
+curveText:"曲線點（深度公尺:損失比例，逗號分隔）",curvePh:"0:0, 0.3:0.08, 0.5:0.15, 1:0.3, 2:0.5, 3:0.65, 5:0.8",
+layersTitle:"圖層",basemap:"底圖",basemapNlsc:"國土測繪中心電子地圖（NLSC）",
+layerWms:"淹水潛勢圖（水利署 WMS，免金鑰）",opacity:"透明度",wmsSource:"來源：經濟部水利署第三代淹水潛勢圖（2022/08/15 上架，定量降雨情境模擬，僅供防災整備參考，非即時淹水預報）。2026-12-25 實測免金鑰可達。",
+layerVillages:"村里界與人口",layerShelters:"避難收容所",layerFloodShelters:"水災避難據點",layerResources:"救災資源點位",
+sourcesTitle:"資料來源與串接狀態",resultTitle:"影響評估結果",
+exportCsv:"匯出 CSV",exportJson:"匯出 JSON",bandsTitle:"深度分帶統計",villagesTitle:"受影響村里（人口估計前 20）",
+facilitiesTitle:"範圍內避難與救災資源",
+footer:"台灣水資源開放系列（Taiwan Water Open Series）成員，埠 8907，僅綁 127.0.0.1。人口為村里級面積加權近似（最小統計區無批次下載，村里級為限）；地址點為門牌位置（含商業門牌）、非戶數。設計參考 SFINCS/LISFLOOD-FP/Delft3D/TELEMAC（GPL）與 HEC-RAS/HEC-FIA（非開源）僅借鑑概念、未複製程式碼。",
+drawPolygonHint:"多邊形模式：依序點擊地圖加頂點，按「完成多邊形」後計算。",drawRectHint:"矩形模式：點擊兩個對角點。",
+drawCircleHint:"圓形模式：點擊圓心，再點擊一點定半徑（或直接改半徑欄位）。",drawIdleHint:"選擇繪製模式後在地圖上點擊，或套用範例/GeoJSON。",
+shapePolygon:"多邊形",shapeRect:"矩形",shapeCircle:"圓形",vertices:"個頂點",notLoaded:"資料尚未載入（架構預留）",
+loadedNote:"已載入",villagesUnit:"里",addressUnit:"地址點",sheltersUnit:"避難所",
+cardFloodedArea:"淹水面積",cardShapeArea:"範圍面積",cardAddress:"受影響地址點",cardPop:"受影響人口（估計）",
+cardHouseholds:"受影響戶數（估計）",cardVillages:"受影響村里",cardShelters:"範圍內避難所/收容容量",
+cardFloodShelters:"範圍內水災避難據點/容量",cardResources:"範圍內救災資源",cardLoss:"損失估計（示範）",
+unitKm2:"平方公里",unitPeople:"人",unitHouseholds:"戶",unitSites:"處",unitCapacity:"人容量",unitTwd:"新台幣",
+unavailable:"資料未載入",band:"深度分帶（公尺）",areaKm2:"面積（平方公里）",addressPoints:"地址點",
+popEst:"人口估計",hhEst:"戶數估計",lossRatio:"損失比例（代表深度）",
+district:"行政區",village:"村里",popTotal:"總人口",floodedFrac:"淹水面積比",
+name:"名稱",capacity:"容量",depthAt:"深度（公尺）",category:"類別",
+catFire:"消防",catPolice:"警察",catHospital:"醫院/衛生所",catWelfare:"社福機構",catGate:"水門",
+noResult:"尚無結果，請先計算。",computing:"計算中…",failed:"計算失敗：",
+curveBad:"損失曲線格式錯誤（需 深度:比例，深度遞增）",geojsonBad:"GeoJSON 解析失敗或找不到 Polygon：",
+keyRequired:"需金鑰/token",connected:"已串接",notConnected:"未串接",loaded:"已載入",
+legendDepth:"可能淹水深度",hours:"小時",curveX:"深度（公尺）",curveY:"損失比例",
+bandChartY:"地址點 / 人口",csvBand:"深度分帶",summary:"摘要"},
+en:{title:"Taiwan Flood Impact Assessment Engine",subtitle:"taiwan-flood-impact | Taiwan Water Open Series | Creator: HHHuang | MIT License",
+disclaimer:"Preparedness and planning aid only: flood-potential layers are fixed-rainfall scenario simulations for preparedness, not realtime flood forecasts; the bathtub model is a static water-level approximation, not a hydrodynamic model; loss figures are illustrative estimates with adjustable parameters, not official assessments. NCDR flood warnings require a token and CWA requires an authorization code; neither is connected and no data is fabricated.",
+scenarioTitle:"Flood scenario",county:"County / city (switchable architecture)",example:"Example scenario",drawMode:"Draw flood extent (click the map)",
+modePolygon:"Polygon",modeRect:"Rectangle",modeCircle:"Circle",finishShape:"Finish polygon",clearShape:"Clear extent",
+radius:"Circle radius (m)",shapeInfo:"Current extent",geojsonImport:"Or import a GeoJSON polygon",
+geojsonPh:"Paste a GeoJSON Polygon / Feature / FeatureCollection...",geojsonApply:"Apply GeoJSON",
+depthKind:"Depth model",depthUniform:"Uniform depth scenario",depthBathtub:"Bathtub water-level scenario (simplified)",
+depthM:"Flood depth (m)",waterLevel:"Water level elevation (m)",groundElev:"Ground elevation at centre (m)",
+groundSlope:"Ground slope outward (m/km)",bathtubHint:"Depth = water level - (centre ground elevation + slope x distance from centre); below 0 means dry. Static approximation: no flow routing, connectivity, drainage or levee effects; not a hydrodynamic model.",
+compute:"Compute impact",lossTitle:"Depth-damage curve (public, adjustable parameters)",
+lossHint:"Illustrative parameters, not official values: building loss = sum over address points of unit value x loss ratio(depth); per-capita loss uses band representative depths.",
+unitValue:"Unit value per address point (TWD)",perCapita:"Per-capita loss unit (TWD)",
+curveText:"Curve points (depth_m:ratio, comma separated)",curvePh:"0:0, 0.3:0.08, 0.5:0.15, 1:0.3, 2:0.5, 3:0.65, 5:0.8",
+layersTitle:"Layers",basemap:"Basemap",basemapNlsc:"NLSC e-Map (National Land Surveying and Mapping Center)",
+layerWms:"Flood potential map (WRA WMS, no key)",opacity:"Opacity",wmsSource:"Source: WRA 3rd-generation flood-potential map (published 2022-08-15; fixed-rainfall scenario simulation, preparedness only, not a realtime forecast). Live-tested 2026-12-25: reachable without a key.",
+layerVillages:"Village boundaries and population",layerShelters:"Shelters",layerFloodShelters:"Flood shelters",layerResources:"Rescue resources",
+sourcesTitle:"Data sources and connection status",resultTitle:"Impact assessment results",
+exportCsv:"Export CSV",exportJson:"Export JSON",bandsTitle:"Depth-band statistics",villagesTitle:"Affected villages (top 20 by estimated population)",
+facilitiesTitle:"Shelters and rescue resources inside the extent",
+footer:"A member of the Taiwan Water Open Series, port 8907, bound to 127.0.0.1 only. Population is a village-level area-weighted approximation (small-area statistics have no bulk download); address points are address locations (including commercial), not households. SFINCS/LISFLOOD-FP/Delft3D/TELEMAC (GPL) and HEC-RAS/HEC-FIA (not open source) were design references only; no code was copied.",
+drawPolygonHint:"Polygon mode: click the map to add vertices, then press Finish polygon.",drawRectHint:"Rectangle mode: click two opposite corners.",
+drawCircleHint:"Circle mode: click the centre, then click again to set the radius (or edit the radius field).",drawIdleHint:"Pick a draw mode and click the map, or apply an example / GeoJSON.",
+shapePolygon:"Polygon",shapeRect:"Rectangle",shapeCircle:"Circle",vertices:"vertices",notLoaded:"data not loaded yet (architecture reserved)",
+loadedNote:"loaded",villagesUnit:"villages",addressUnit:"address points",sheltersUnit:"shelters",
+cardFloodedArea:"Flooded area",cardShapeArea:"Extent area",cardAddress:"Affected address points",cardPop:"Affected population (est.)",
+cardHouseholds:"Affected households (est.)",cardVillages:"Affected villages",cardShelters:"Shelters inside / capacity",
+cardFloodShelters:"Flood shelters inside / capacity",cardResources:"Rescue resources inside",cardLoss:"Loss estimate (illustrative)",
+unitKm2:"km2",unitPeople:"people",unitHouseholds:"households",unitSites:"sites",unitCapacity:"capacity",unitTwd:"TWD",
+unavailable:"data not loaded",band:"Depth band (m)",areaKm2:"Area (km2)",addressPoints:"Address points",
+popEst:"Population est.",hhEst:"Households est.",lossRatio:"Loss ratio (rep. depth)",
+district:"District",village:"Village",popTotal:"Total population",floodedFrac:"Flooded fraction",
+name:"Name",capacity:"Capacity",depthAt:"Depth (m)",category:"Category",
+catFire:"Fire",catPolice:"Police",catHospital:"Hospital / health centre",catWelfare:"Welfare",catGate:"Water gate",
+noResult:"No result yet; run a computation first.",computing:"Computing...",failed:"Computation failed: ",
+curveBad:"Bad loss-curve format (need depth:ratio with increasing depth)",geojsonBad:"GeoJSON parse failed or no Polygon found: ",
+keyRequired:"key/token required",connected:"connected",notConnected:"not connected",loaded:"loaded",
+legendDepth:"Possible flood depth",hours:"h",curveX:"Depth (m)",curveY:"Loss ratio",
+bandChartY:"address points / population",csvBand:"depth band",summary:"Summary"}};
+let lang=localStorage.getItem("taiwan-flood-impact-lang")||"zh";
+const t=()=>I18N[lang];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=n=>n===null||n===undefined?t().unavailable:Number(n).toLocaleString("en-US");
+
+// Dictionary-based translation of dynamically added nodes (Leaflet
+// attribution / popups): longest zh phrase first. Proper nouns (village,
+// shelter and facility names from data) intentionally stay as-is.
+const PHRASES=Object.keys(I18N.zh).map(k=>[I18N.zh[k],I18N.en[k]])
+  .filter(([z,e])=>z&&e&&/[\u4e00-\u9fff]/.test(z)).sort((a,b)=>b[0].length-a[0].length);
+function translateNode(node){
+  if(lang!=="en"||!node)return;
+  const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+  const texts=[];while(walker.nextNode())texts.push(walker.currentNode);
+  for(const tn of texts){
+    if(!/[\u4e00-\u9fff]/.test(tn.nodeValue))continue;
+    let v=tn.nodeValue;
+    for(const [z,e] of PHRASES)v=v.split(z).join(e);
+    if(v!==tn.nodeValue)tn.nodeValue=v;
+  }
+}
+// Only Leaflet attribution is outside our own rendering; result tables
+// contain proper nouns (district/village/facility names) that must not
+// be machine-translated.
+new MutationObserver(muts=>{for(const m of muts)for(const n of m.addedNodes)
+  if(n.nodeType===1&&n.closest&&n.closest(".leaflet-control-attribution"))translateNode(n);})
+  .observe(document.body,{childList:true,subtree:true});
+
+function applyI18n(){
+  document.documentElement.lang=lang==="zh"?"zh-Hant":"en";
+  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t()[el.dataset.i18n]||el.dataset.i18n;});
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{el.placeholder=t()[el.dataset.i18nPh]||"";});
+  $("langBtn").textContent=lang==="zh"?"English":"繁體中文";
+  renderWmsOptions();renderLegend();renderCountyOptions();renderExamples();renderSources();
+  updateDrawHint();updateShapeInfo();drawCurve();
+  if(lastResult)renderResult(lastResult);
+}
+
+// ---- Map ----
+const map=L.map("map").setView([24.96,121.24],11);
+let baseLayer=null;
+function setBasemap(kind){
+  if(baseLayer)map.removeLayer(baseLayer);
+  baseLayer=kind==="nlsc"
+    ?L.tileLayer("https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}",
+      {attribution:lang==="zh"?"國土測繪中心":"NLSC",maxZoom:19})
+    :L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {attribution:"&copy; OpenStreetMap contributors",maxZoom:19});
+  baseLayer.addTo(map);baseLayer.bringToBack();
+}
+const WMS_SCENARIOS=[["flood_150mm_6hr",150,6],["flood_250mm_6hr",250,6],["flood_350mm_6hr",350,6],
+["flood_200mm_12hr",200,12],["flood_300mm_12hr",300,12],["flood_400mm_12hr",400,12],
+["flood_200mm_24hr",200,24],["flood_350mm_24hr",350,24],["flood_500mm_24hr",500,24],["flood_650mm_24hr",650,24]];
+let wmsLayer=null;
+function renderWmsOptions(){
+  const sel=$("wmsScenario");const cur=sel.value||"flood_350mm_24hr";
+  sel.innerHTML=WMS_SCENARIOS.map(([v,mm,h])=>
+    `<option value="${v}">${h} ${t().hours} ${mm} mm</option>`).join("");
+  sel.value=cur;
+}
+function renderLegend(){
+  const rows=[["#fef604","0.3-0.5"],["#febf08","0.5-1.0"],["#fb7800","1.0-2.0"],["#fc0200","2.0-3.0"],["#b10203","&gt;3.0"]];
+  $("wmsLegend").innerHTML=`<div>${t().legendDepth} (m)</div>`+
+    rows.map(([c,v])=>`<span class="sw" style="background:${c}"></span>${v}<br>`).join("");
+}
+function syncWms(){
+  $("wmsBox").style.display=$("layerWms").checked?"block":"none";
+  if(wmsLayer){map.removeLayer(wmsLayer);wmsLayer=null;}
+  if(!$("layerWms").checked)return;
+  wmsLayer=L.tileLayer.wms("https://maps.wra.gov.tw/arcgis/services/WMS/GIC_WMS/MapServer/WMSServer",{
+    layers:$("wmsScenario").value,format:"image/png",transparent:true,version:"1.1.1",
+    opacity:parseFloat($("wmsOpacity").value),
+    attribution:lang==="zh"?"經濟部水利署第三代淹水潛勢圖":"WRA 3rd-generation flood-potential map"});
+  wmsLayer.addTo(map);
+}
+const layerCache={};
+async function syncGeoLayer(id,url,style,popup){
+  const on=$(id).checked;
+  if(!on){if(layerCache[id])map.removeLayer(layerCache[id]);return;}
+  if(!layerCache[id]){
+    const gj=await fetch(url).then(r=>r.json());
+    layerCache[id]=L.geoJSON(gj,{style:()=>style,
+      pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:"#fff",weight:1,fillColor:style.fillColor,fillOpacity:.9}),
+      onEachFeature:(f,l)=>l.bindPopup(popup(f.properties))});
+  }
+  layerCache[id].addTo(map);
+}
+function syncLayers(){
+  syncWms();
+  syncGeoLayer("layerVillages","/api/layers/villages.geojson",
+    {color:"#5d7a8c",weight:1,fillColor:"#9fc3dd",fillOpacity:.12},
+    p=>`<b>${esc(p.district)} ${esc(p.village)}</b><br>${t().popTotal}: ${fmt(p.population)}`);
+  syncGeoLayer("layerShelters","/api/layers/shelters.geojson",{fillColor:"#1e8449"},
+    p=>`<b>${esc(p.name)}</b><br>${esc(p.address)}<br>${t().capacity}: ${fmt(p.capacity)}`);
+  syncGeoLayer("layerFloodShelters","/api/layers/flood-shelters.geojson",{fillColor:"#2471a3"},
+    p=>`<b>${esc(p.name)}</b><br>${esc(p.address)}<br>${t().capacity}: ${fmt(p.capacity)}`);
+  syncGeoLayer("layerResources","/api/layers/resources.geojson",{fillColor:"#c0392b"},
+    p=>`<b>${esc(p.name)}</b><br>${esc(p.address)}`);
+}
+
+// ---- Shape state / drawing ----
+let shape={kind:"circle",center:[121.301,24.993],radius_m:1000};
+let drawMode=null,drawPts=[],shapeLayer=null,tempLayer=null;
+function shapeLatLngs(){
+  if(shape.kind==="circle"){
+    const pts=[];const[lon,lat]=shape.center;
+    for(let i=0;i<72;i++){const th=i/72*2*Math.PI;
+      pts.push([lat+shape.radius_m*Math.sin(th)/110800,lon+shape.radius_m*Math.cos(th)/(111320*Math.cos(lat*Math.PI/180))]);}
+    return pts;
+  }
+  if(shape.kind==="rectangle"){
+    const[[x1,y1],[x2,y2]]=shape.coords;return[[y1,x1],[y1,x2],[y2,x2],[y2,x1]];
+  }
+  return shape.coords.map(([x,y])=>[y,x]);
+}
+function drawShape(){
+  if(shapeLayer)map.removeLayer(shapeLayer);
+  shapeLayer=L.polygon(shapeLatLngs(),{color:"#c0392b",weight:2.5,fillColor:"#e74c3c",fillOpacity:.18}).addTo(map);
+  updateShapeInfo();
+}
+function updateShapeInfo(){
+  const el=$("shapeInfo");if(!el)return;
+  el.value=shape.kind==="circle"?`${t().shapeCircle} r=${shape.radius_m} m`
+    :shape.kind==="rectangle"?t().shapeRect
+    :`${t().shapePolygon} ${shape.coords.length} ${t().vertices}`;
+}
+function updateDrawHint(){
+  $("drawHint").textContent=drawMode==="polygon"?t().drawPolygonHint
+    :drawMode==="rectangle"?t().drawRectHint
+    :drawMode==="circle"?t().drawCircleHint:t().drawIdleHint;
+  for(const[m,id]of[["polygon","modePolygon"],["rectangle","modeRect"],["circle","modeCircle"]])
+    $(id).classList.toggle("active",drawMode===m);
+}
+function setMode(m){drawMode=drawMode===m?null:m;drawPts=[];if(tempLayer){map.removeLayer(tempLayer);tempLayer=null;}updateDrawHint();}
+map.on("click",e=>{
+  if(!drawMode)return;
+  const pt=[e.latlng.lng,e.latlng.lat];
+  if(drawMode==="polygon"){
+    drawPts.push(pt);
+    if(tempLayer)map.removeLayer(tempLayer);
+    tempLayer=L.polyline(drawPts.map(([x,y])=>[y,x]),{color:"#c0392b",dashArray:"5 5"}).addTo(map);
+  }else if(drawMode==="rectangle"){
+    drawPts.push(pt);
+    if(drawPts.length===2){shape={kind:"rectangle",coords:drawPts};drawPts=[];drawMode=null;drawShape();updateDrawHint();compute();}
+  }else if(drawMode==="circle"){
+    if(drawPts.length===0){drawPts.push(pt);}
+    else{
+      const c=drawPts[0];
+      const dx=(pt[0]-c[0])*111320*Math.cos(c[1]*Math.PI/180),dy=(pt[1]-c[1])*110800;
+      const r=Math.max(10,Math.round(Math.hypot(dx,dy)));
+      $("radiusM").value=r;shape={kind:"circle",center:c,radius_m:r};
+      drawPts=[];drawMode=null;drawShape();updateDrawHint();compute();
+    }
+  }
+});
+$("modePolygon").onclick=()=>setMode("polygon");
+$("modeRect").onclick=()=>setMode("rectangle");
+$("modeCircle").onclick=()=>setMode("circle");
+$("finishShape").onclick=()=>{
+  if(drawPts.length>=3){shape={kind:"polygon",coords:drawPts};drawPts=[];drawMode=null;
+    if(tempLayer){map.removeLayer(tempLayer);tempLayer=null;}drawShape();updateDrawHint();compute();}
+};
+$("clearShape").onclick=()=>{drawPts=[];drawMode=null;if(tempLayer){map.removeLayer(tempLayer);tempLayer=null;}updateDrawHint();};
+$("radiusM").addEventListener("input",()=>{
+  if(shape.kind==="circle"){shape.radius_m=parseFloat($("radiusM").value)||1000;drawShape();}
+});
+$("geojsonBtn").onclick=()=>{
+  try{
+    const g=JSON.parse($("geojsonText").value);
+    let coords=null;
+    const find=o=>{
+      if(!o||coords)return;
+      if(o.type==="Polygon")coords=o.coordinates[0];
+      else if(o.type==="MultiPolygon")coords=o.coordinates[0][0];
+      else if(o.type==="Feature")find(o.geometry);
+      else if(o.type==="FeatureCollection")o.features.forEach(find);
+      else if(o.geometry)find(o.geometry);
+    };
+    find(g);
+    if(!coords||coords.length<3)throw new Error("no polygon");
+    shape={kind:"polygon",coords:coords.map(c=>[c[0],c[1]])};
+    drawShape();map.fitBounds(shapeLayer.getBounds());compute();
+  }catch(e){$("errBox").textContent=t().geojsonBad+e.message;}
+};
+
+// ---- Counties / examples / sources ----
+let counties=[],examples=[],sources=[],lastResult=null,lastRequest=null;
+function renderCountyOptions(){
+  const sel=$("countySel");const cur=sel.value||"taoyuan";
+  sel.innerHTML=counties.map(c=>
+    `<option value="${c.id}" ${c.loaded?"":"disabled"}>${lang==="zh"?c.name_zh:c.name_en}${c.loaded?"":" ("+t().notLoaded+")"}</option>`).join("");
+  sel.value=cur;
+  const c=counties.find(x=>x.id===cur);
+  if(c&&c.loaded)$("countyNote").textContent=
+    `${t().loadedNote}: ${fmt(c.villages)} ${t().villagesUnit} / ${fmt(c.address_points)} ${t().addressUnit} / ${fmt(c.shelters)} ${t().sheltersUnit}`;
+}
+function renderExamples(){
+  const sel=$("exampleSel");const cur=sel.value;
+  sel.innerHTML=examples.map((e,i)=>`<option value="${i}">${lang==="zh"?e.name_zh:e.name_en}</option>`).join("");
+  if(cur!=="")sel.value=cur;
+}
+function renderSources(){
+  $("sourcesBox").innerHTML=sources.map(s=>{
+    const badge=s.status==="connected"?`<span class="badge b-ok">${t().connected}</span>`
+      :s.status==="loaded"?`<span class="badge b-ok">${t().loaded}</span>`
+      :`<span class="badge b-no">${t().notConnected}</span>`;
+    const key=s.key_required?` <span class="badge b-key">${t().keyRequired}</span>`:"";
+    return `<div class="src"><b>${esc(lang==="zh"?s.name_zh:s.name_en)}</b> ${badge}${key}<br>${esc(lang==="zh"?s.note_zh:s.note_en)}</div>`;
+  }).join("");
+}
+$("exampleSel").addEventListener("change",()=>{
+  const ex=examples[+$("exampleSel").value];if(!ex)return;
+  const r=JSON.parse(JSON.stringify(ex.request));
+  shape=r.shape;
+  if(shape.kind==="circle")$("radiusM").value=shape.radius_m;
+  $("depthKind").value=r.depth.kind;syncDepthBox();
+  if(r.depth.kind==="uniform")$("depthM").value=r.depth.depth_m;
+  else{$("waterLevel").value=r.depth.water_level_m;$("groundElev").value=r.depth.ground_elev_m;$("groundSlope").value=r.depth.ground_slope_m_per_km;}
+  drawShape();map.fitBounds(shapeLayer.getBounds().pad(0.25));compute();
+});
+function syncDepthBox(){
+  $("uniformBox").style.display=$("depthKind").value==="uniform"?"block":"none";
+  $("bathtubBox").style.display=$("depthKind").value==="bathtub"?"block":"none";
+}
+$("depthKind").addEventListener("change",syncDepthBox);
+[0.3,0.5,1,2,3].forEach(d=>{
+  const b=document.createElement("button");b.className="btn ghost small";b.type="button";
+  b.textContent=d+" m";b.onclick=()=>{$("depthM").value=d;compute();};
+  $("depthPresets").appendChild(b);
+});
+
+// ---- Loss curve ----
+function parseCurve(){
+  const pts=$("curveText").value.split(",").map(s=>s.trim()).filter(Boolean).map(s=>{
+    const[a,b]=s.split(":").map(Number);return[a,b];});
+  if(pts.length<2||pts.some(p=>!isFinite(p[0])||!isFinite(p[1])))throw new Error("curve");
+  for(let i=1;i<pts.length;i++)if(pts[i][0]<=pts[i-1][0])throw new Error("curve");
+  return pts;
+}
+function drawCurve(){
+  const cv=$("curveChart");if(!cv)return;const ctx=cv.getContext("2d");
+  ctx.clearRect(0,0,cv.width,cv.height);
+  let pts;try{pts=parseCurve();}catch(e){return;}
+  const maxX=Math.max(...pts.map(p=>p[0]),1),L=56,B=34,W=cv.width-L-16,H=cv.height-B-16;
+  ctx.strokeStyle="#9db4c6";ctx.strokeRect(L,10,W,H);
+  ctx.fillStyle="#46617a";ctx.font="20px sans-serif";
+  ctx.fillText(t().curveY,4,26);ctx.fillText(t().curveX,cv.width-150,cv.height-6);
+  ctx.strokeStyle="#c0392b";ctx.lineWidth=3;ctx.beginPath();
+  pts.forEach(([x,y],i)=>{const px=L+x/maxX*W,py=10+H-y*H;i?ctx.lineTo(px,py):ctx.moveTo(px,py);});
+  ctx.stroke();ctx.fillStyle="#c0392b";
+  pts.forEach(([x,y])=>{ctx.beginPath();ctx.arc(L+x/maxX*W,10+H-y*H,5,0,7);ctx.fill();});
+}
+$("curveText").addEventListener("input",drawCurve);
+
+// ---- Compute / render ----
+async function compute(){
+  let curve;
+  try{curve=parseCurve();}catch(e){$("errBox").textContent=t().curveBad;return;}
+  const depth=$("depthKind").value==="uniform"
+    ?{kind:"uniform",depth_m:parseFloat($("depthM").value)}
+    :{kind:"bathtub",water_level_m:parseFloat($("waterLevel").value),
+      ground_elev_m:parseFloat($("groundElev").value),
+      ground_slope_m_per_km:parseFloat($("groundSlope").value)};
+  lastRequest={county:$("countySel").value||"taoyuan",shape,depth,
+    loss:{unit_value_twd:parseFloat($("unitValue").value)||0,
+          per_capita_twd:parseFloat($("perCapita").value)||0,curve}};
+  $("errBox").textContent=t().computing;
+  try{
+    const r=await fetch("/api/impact",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify(lastRequest)});
+    const v=await r.json();
+    if(!r.ok)throw new Error(lang==="zh"?(v.error_zh||v.error):v.error);
+    $("errBox").textContent="";lastResult=v;renderResult(v);
+  }catch(e){$("errBox").textContent=t().failed+e.message;}
+}
+$("computeBtn").onclick=compute;
+const CATKEY={fire:"catFire",police:"catPolice",hospital:"catHospital",welfare:"catWelfare",gate:"catGate"};
+function card(k,v,u){return `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="u">${u}</div></div>`;}
+function renderResult(v){
+  $("cards").innerHTML=
+    card(t().cardFloodedArea,fmt(v.flooded_area_km2),t().unitKm2)+
+    card(t().cardShapeArea,fmt(v.shape_area_km2),t().unitKm2)+
+    card(t().cardAddress,fmt(v.address_points),t().addressUnit)+
+    card(t().cardPop,fmt(v.population_est),t().unitPeople)+
+    card(t().cardHouseholds,fmt(v.households_est),t().unitHouseholds)+
+    card(t().cardVillages,fmt(v.villages_affected),t().villagesUnit)+
+    card(t().cardShelters,fmt(v.shelters.count),`${t().unitSites} / ${fmt(v.shelters.capacity)} ${t().unitCapacity}`)+
+    card(t().cardFloodShelters,fmt(v.flood_shelters.count),`${t().unitSites} / ${fmt(v.flood_shelters.capacity)} ${t().unitCapacity}`)+
+    card(t().cardResources,fmt(v.resources.count),t().unitSites)+
+    card(t().cardLoss,fmt(v.loss.total_twd),t().unitTwd);
+  $("methodNote").textContent=(lang==="zh"?v.method_note_zh:v.method_note)+" | "+
+    (lang==="zh"?v.loss.note_zh:v.loss.note)+
+    (v.address_available?"":" | "+v.address_note);
+  const bandLabel=b=>b.hi_m===null?`&gt;${b.lo_m}`:`${b.lo_m}-${b.hi_m}`;
+  $("bandsTable").innerHTML=`<table><tr><th>${t().band}</th><th>${t().areaKm2}</th><th>${t().addressPoints}</th><th>${t().popEst}</th><th>${t().hhEst}</th><th>${t().lossRatio}</th></tr>`+
+    v.bands.map(b=>`<tr><td>${bandLabel(b)}</td><td>${fmt(b.area_km2)}</td><td>${fmt(b.address_points)}</td><td>${fmt(b.population_est)}</td><td>${fmt(b.households_est)}</td><td>${b.loss_ratio_rep}</td></tr>`).join("")+"</table>";
+  drawBandChart(v);
+  $("villagesTable").innerHTML=`<table><tr><th>${t().district}</th><th>${t().village}</th><th>${t().popTotal}</th><th>${t().popEst}</th><th>${t().floodedFrac}</th></tr>`+
+    v.villages.slice(0,20).map(r=>`<tr><td>${esc(r.district)}</td><td>${esc(r.village)}</td><td>${fmt(r.population_total)}</td><td>${fmt(r.population_est)}</td><td>${(r.flooded_fraction*100).toFixed(1)}%</td></tr>`).join("")+"</table>";
+  const facTable=(title,items,showCap)=>`<div class="hint"><b>${title}</b></div>`+
+    (items.length?`<table><tr><th>${t().name}</th><th>${t().district}</th>${showCap?`<th>${t().capacity}</th>`:`<th>${t().category}</th>`}<th>${t().depthAt}</th></tr>`+
+      items.slice(0,10).map(f=>`<tr><td>${esc(f.name)}</td><td>${esc(f.district)}</td><td>${showCap?fmt(f.capacity):esc(t()[CATKEY[f.category]]||f.category)}</td><td>${f.depth_m}</td></tr>`).join("")+"</table>":"");
+  const cats=Object.entries(v.resources.by_category)
+    .map(([k,n])=>`${t()[CATKEY[k]]||k}: ${n}`).join(" / ");
+  $("facilitiesBox").innerHTML=
+    facTable(t().cardShelters,v.shelters.items,true)+
+    facTable(t().cardFloodShelters,v.flood_shelters.items,true)+
+    `<div class="hint"><b>${t().cardResources}</b> ${esc(cats)}</div>`+
+    facTable(t().cardResources,v.resources.items,false);
+}
+function drawBandChart(v){
+  const cv=$("bandChart");const ctx=cv.getContext("2d");
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const labels=v.bands.map(b=>b.hi_m===null?">"+b.lo_m:b.lo_m+"-"+b.hi_m);
+  const addr=v.bands.map(b=>b.address_points||0),pop=v.bands.map(b=>b.population_est||0);
+  const max=Math.max(...addr,...pop,1),L=70,B=44,W=cv.width-L-20,H=cv.height-B-34;
+  ctx.strokeStyle="#9db4c6";ctx.strokeRect(L,26,W,H);
+  ctx.fillStyle="#46617a";ctx.font="19px sans-serif";
+  ctx.fillText(t().bandChartY+" (m)",L,18);
+  const bw=W/6;
+  for(let i=0;i<6;i++){
+    const x=L+i*bw;
+    ctx.fillStyle="#0d6e9f";const h1=addr[i]/max*H;ctx.fillRect(x+bw*0.18,26+H-h1,bw*0.28,h1);
+    ctx.fillStyle="#e67e22";const h2=pop[i]/max*H;ctx.fillRect(x+bw*0.52,26+H-h2,bw*0.28,h2);
+    ctx.fillStyle="#1c2733";ctx.fillText(labels[i],x+bw*0.22,cv.height-14);
+  }
+  ctx.fillStyle="#0d6e9f";ctx.fillRect(cv.width-330,4,18,14);
+  ctx.fillStyle="#1c2733";ctx.fillText(t().addressPoints,cv.width-306,18);
+  ctx.fillStyle="#e67e22";ctx.fillRect(cv.width-160,4,18,14);
+  ctx.fillStyle="#1c2733";ctx.fillText(t().popEst,cv.width-136,18);
+}
+
+// ---- Export ----
+function download(name,text,type){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();
+  URL.revokeObjectURL(a.href);
+}
+$("exportJson").onclick=()=>{
+  if(!lastResult){alert(t().noResult);return;}
+  download("flood-impact-result.json",
+    JSON.stringify({request:lastRequest,result:lastResult},null,2),"application/json");
+};
+$("exportCsv").onclick=()=>{
+  if(!lastResult){alert(t().noResult);return;}
+  const v=lastResult,q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
+  const rows=[[t().summary,"flooded_area_km2",v.flooded_area_km2],
+    [t().summary,"shape_area_km2",v.shape_area_km2],
+    [t().summary,"address_points",v.address_points??""],
+    [t().summary,"population_est",v.population_est],
+    [t().summary,"households_est",v.households_est],
+    [t().summary,"loss_total_twd",v.loss.total_twd??""],
+    [],[t().csvBand,"lo_m","hi_m","area_km2","address_points","population_est","households_est","loss_ratio_rep"],
+    ...v.bands.map(b=>[t().csvBand,b.lo_m,b.hi_m??"",b.area_km2,b.address_points??"",b.population_est,b.households_est,b.loss_ratio_rep]),
+    [],[t().villagesTitle,"district","village","population_total","population_est","flooded_fraction"],
+    ...v.villages.map(r=>[t().villagesTitle,r.district,r.village,r.population_total,r.population_est,r.flooded_fraction])];
+  download("flood-impact-result.csv",rows.map(r=>r.map(q).join(",")).join("\n")+"\n","text/csv");
+};
+
+// ---- Wiring / init ----
+$("basemapSel").addEventListener("change",()=>setBasemap($("basemapSel").value));
+for(const id of["layerWms","layerVillages","layerShelters","layerFloodShelters","layerResources"])
+  $(id).addEventListener("change",syncLayers);
+$("wmsScenario").addEventListener("change",syncWms);
+$("wmsOpacity").addEventListener("input",()=>{
+  $("wmsOpVal").textContent=$("wmsOpacity").value;
+  if(wmsLayer)wmsLayer.setOpacity(parseFloat($("wmsOpacity").value));
+});
+$("langBtn").onclick=()=>{
+  lang=lang==="zh"?"en":"zh";localStorage.setItem("taiwan-flood-impact-lang",lang);
+  applyI18n();setBasemap($("basemapSel").value);syncLayers();
+};
+async function init(){
+  $("curveText").value="0:0, 0.3:0.08, 0.5:0.15, 1:0.3, 2:0.5, 3:0.65, 5:0.8";
+  try{
+    const[c,e,m]=await Promise.all([
+      fetch("/api/counties").then(r=>r.json()),
+      fetch("/api/examples").then(r=>r.json()),
+      fetch("/api/meta").then(r=>r.json())]);
+    counties=c.counties;examples=e.examples;sources=m.sources;
+  }catch(err){$("errBox").textContent=t().failed+err.message;}
+  applyI18n();setBasemap("osm");syncDepthBox();drawShape();syncLayers();compute();
+}
+init();
+</script>
+</body>
+</html>

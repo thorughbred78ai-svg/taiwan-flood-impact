@@ -1,0 +1,8 @@
+[Unit]
+Description=Taiwan Flood Impact Assessment Engine (Rust axum) socket
+
+[Socket]
+ListenStream=127.0.0.1:8907
+
+[Install]
+WantedBy=sockets.target
