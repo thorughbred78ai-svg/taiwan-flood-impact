@@ -59,6 +59,10 @@ curl -X POST http://127.0.0.1:8907/api/impact -H 'content-type: application/json
 # shape 亦可 rectangle（coords 兩對角點）/ polygon（coords 頂點陣列）
 ```
 
+## Telegram 查詢與推播範例
+
+[`telegram/`](telegram/) 提供標準函式庫 Python Bot 範例：`/status`、`/counties`、`/examples`、`/impact`、`/sources` 指令查詢與資料狀態變更訂閱推播。token 只走環境變數、chat id 白名單，詳見 [telegram/README.md](telegram/README.md)。
+
 ## 建置與執行
 
 ```bash
@@ -157,6 +161,10 @@ Address points are tested exactly (grid index, per-point extent and depth); popu
 ## API
 
 See the Chinese section above for curl examples: `GET /api/health`, `GET /api/counties`, `GET /api/meta` (sources and connection status), `GET /api/examples`, `POST /api/impact`. `shape.kind` is `circle` (center + radius_m), `rectangle` (two corner coords) or `polygon` (vertex coords); `depth.kind` is `uniform` (depth_m) or `bathtub` (water_level_m, ground_elev_m, ground_slope_m_per_km); `loss` carries unit values and the depth-damage curve.
+
+## Telegram query & push example
+
+[`telegram/`](telegram/) contains a standard-library Python bot example: `/status`, `/counties`, `/examples`, `/impact`, `/sources` queries plus data-status change subscription pushes. Token via environment only, chat-ID allow-list; see [telegram/README.md](telegram/README.md).
 
 ## Build and run
 
