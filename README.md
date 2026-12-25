@@ -204,6 +204,12 @@ SFINCS (Deltares), LISFLOOD-FP, Delft3D and TELEMAC are GPL-licensed; HEC-RAS / 
 - Binds 127.0.0.1 only with no login; add a reverse proxy and access control before exposing it
 
 <!-- related-projects -->
+## AI Agent / Skill / MCP
+
+AI Agent 使用說明見 [SKILL.md](SKILL.md)（用途、觸發時機、端點表、curl 範例、限制與安全）；完整 API 說明見 [docs/API.md](docs/API.md)；MCP 調用方式（本 repo 未內建 MCP server，以 HTTP 呼叫或通用 wrapper 映射）見 [mcp/README.md](mcp/README.md)。服務本機位址 `http://127.0.0.1:8907`，呼叫前先 `curl http://127.0.0.1:8907/api/health`。
+
+For AI agents: see [SKILL.md](SKILL.md), [docs/API.md](docs/API.md), and [mcp/README.md](mcp/README.md) (no built-in MCP server; call the local HTTP API at `http://127.0.0.1:8907` or map it with a generic wrapper).
+
 ## 相關專案 / Related projects
 
 - 台灣水資源開放系列入口 / Taiwan Water Open Series portal: https://github.com/thorughbred78ai-svg/taiwan-water-open-series
