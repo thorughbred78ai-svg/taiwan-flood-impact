@@ -1,3 +1,19 @@
+# Taiwan Flood Impact — From flood extent to loss estimate
+
+> **Pain point:** Flood maps alone do not quantify impact. This engine turns drawn or GeoJSON flood extent plus depth into affected addresses, population, shelters and depth-damage loss.
+
+[English](#english) | [繁體中文](#zh-tw)
+
+**One-line install:** `git clone https://github.com/thorughbred78ai-svg/taiwan-flood-impact && cd taiwan-flood-impact && cargo run --release → http://127.0.0.1:8907`
+
+![screenshot](docs/screenshot.png)
+
+**Ecosystem:** [Taiwan GIS AI](https://github.com/thorughbred78ai-svg/taiwan-gis-ai) · [Gov Data MCP](https://github.com/thorughbred78ai-svg/taiwan-gov-data-mcp) · [Showcase](https://thorughbred78ai-svg.github.io/)
+
+---
+
+<a id="zh-tw"></a>
+
 # 台灣洪水影響評估引擎（taiwan-flood-impact）
 
 [繁體中文](#繁體中文) | [English](#english)
