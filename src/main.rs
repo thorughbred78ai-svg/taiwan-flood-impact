@@ -982,7 +982,7 @@ async fn make_listener(addr: &str) -> std::io::Result<tokio::net::TcpListener> {
         std_listener.set_nonblocking(true)?;
         tokio::net::TcpListener::from_std(std_listener)
     } else {
-        tokio::net::TcpListener::bind(addr).await
+        tokio::net::TcpListener::bind(&addr).await
     }
 }
 
@@ -1001,12 +1001,15 @@ async fn main() {
         .route("/api/layers/flood-shelters.geojson", get(layer_flood_shelters))
         .route("/api/layers/resources.geojson", get(layer_resources))
         .with_state(app_state);
-    let addr = SocketAddr::from(([127, 0, 0, 1], 8907));
+    let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| format!("127.0.0.1:{}", std::env::var("PORT").ok().and_then(|v| v.parse::<u16>().ok()).unwrap_or(8907)));
     println!("taiwan-flood-impact listening on http://{addr}");
-    let listener = make_listener(&addr.to_string()).await.expect("bind 8907");
+    let listener = match make_listener(&addr).await {
+        Ok(v) => v,
+        Err(e) => { eprintln!("error: cannot bind {addr}: {e} (address already in use or invalid; set PORT or BIND_ADDR to a free address)"); std::process::exit(1); }
+    };
     spawn_idle_exit();
     let app = app.layer(axum::middleware::from_fn(track_activity));
-    axum::serve(listener, app).await.expect("serve");
+    if let Err(e) = axum::serve(listener, app).await { eprintln!("error: server failed: {e}"); std::process::exit(1); }
 }
 
 // ---------- Tests ----------
