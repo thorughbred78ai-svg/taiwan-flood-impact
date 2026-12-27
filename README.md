@@ -239,3 +239,8 @@ For AI agents: see [SKILL.md](SKILL.md), [docs/API.md](docs/API.md), and [mcp/RE
 - 台灣水資源開放系列入口 / Taiwan Water Open Series portal: https://github.com/thorughbred78ai-svg/taiwan-water-open-series
 - 全部公開專案 / All public projects: https://github.com/thorughbred78ai-svg?tab=repositories
 - 創作者 / Creator: HHHuang（MIT License）
+
+## 地圖引擎 / Map engine
+
+- 繁體中文：互動地圖使用 MapLibre GL JS 4.7.1 與 OpenFreeMap 向量圖磚（OpenStreetMap 資料）；NLSC 臺灣通用電子地圖與 WMS 疊圖仍可切換。縮放、拖曳、popup 與搜尋行為維持不變；無資料或無法判讀時不標示安全。
+- English: Interactive maps use MapLibre GL JS 4.7.1 with OpenFreeMap vector tiles (OpenStreetMap data); NLSC e-Map raster and WMS overlays remain switchable. Zoom, pan, popups and search are preserved; missing or cannot-judge data is never shown as safe.
