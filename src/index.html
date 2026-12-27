@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>台灣洪水影響評估引擎 Taiwan Flood Impact</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#f4f6f8;color:#1c2733}
@@ -39,6 +40,9 @@ canvas{width:100%;height:220px}
 .legend{font-size:12.5px;line-height:1.8}
 .sw{display:inline-block;width:15px;height:11px;border:1px solid #888;vertical-align:-1px;margin-right:5px}
 .src{font-size:12.5px;line-height:1.65;border-top:1px solid #e1e8ee;padding:7px 0}
+.live-link{display:block;border:1px solid #c9dcea;background:#eef5fa;border-radius:9px;padding:11px;margin:9px 0;color:#0d3b57;text-decoration:none}
+.live-link:hover{background:#e2eef7}.live-link b{font-size:14.5px}.live-link .d{display:block;font-size:12.5px;color:#46617a;line-height:1.6;margin-top:3px}
+.live-link .s{display:block;font-size:12px;color:#5a6b7a;margin-top:5px}.live-link .o{display:inline-block;font-size:12px;font-weight:700;color:#0d6e9f;margin-top:6px}
 .badge{display:inline-block;border-radius:9px;padding:1px 8px;font-size:11.5px;font-weight:700}
 .b-ok{background:#d9f0dd;color:#145c22}.b-no{background:#f6dcd8;color:#8c2418}.b-key{background:#fdeec9;color:#7a5600}
 footer{padding:14px 18px;font-size:12.5px;color:#5a6b7a;line-height:1.7;max-width:1600px;margin:auto}
@@ -123,6 +127,24 @@ footer{padding:14px 18px;font-size:12.5px;color:#5a6b7a;line-height:1.7;max-widt
       <label class="chk"><input type="checkbox" id="layerShelters"><span data-i18n="layerShelters"></span></label>
       <label class="chk"><input type="checkbox" id="layerFloodShelters"><span data-i18n="layerFloodShelters"></span></label>
       <label class="chk"><input type="checkbox" id="layerResources"><span data-i18n="layerResources"></span></label>
+      <label class="chk"><input type="checkbox" id="layerLiveCams" checked><span data-i18n="layerLiveCams"></span></label>
+    </section>
+    <section class="panel" id="livePanel">
+      <h2 data-i18n="liveTitle"></h2>
+      <div class="hint" data-i18n="liveHint"></div>
+      <a class="live-link" id="liveWraLink" href="https://tw.live/wra/" target="_blank" rel="noopener noreferrer">
+        <b data-i18n="liveWraTitle"></b>
+        <span class="d" data-i18n="liveWraDesc"></span>
+        <span class="s" data-i18n="liveWraSource"></span>
+        <span class="o"><span data-i18n="liveOpen"></span> &#8599;</span>
+      </a>
+      <a class="live-link" id="liveTwLink" href="https://tw.live/" target="_blank" rel="noopener noreferrer">
+        <b data-i18n="liveTwTitle"></b>
+        <span class="d" data-i18n="liveTwDesc"></span>
+        <span class="s" data-i18n="liveTwSource"></span>
+        <span class="o"><span data-i18n="liveOpen"></span> &#8599;</span>
+      </a>
+      <div class="hint" data-i18n="liveNote"></div>
     </section>
     <section class="panel">
       <h2 data-i18n="sourcesTitle"></h2>
@@ -877,6 +899,11 @@ curveText:"曲線點（深度公尺:損失比例，逗號分隔）",curvePh:"0:0
 layersTitle:"圖層",basemap:"底圖",basemapNlsc:"國土測繪中心電子地圖（NLSC）",
 layerWms:"淹水潛勢圖（水利署 WMS，免金鑰）",opacity:"透明度",wmsSource:"來源：經濟部水利署第三代淹水潛勢圖（2022/08/15 上架，定量降雨情境模擬，僅供防災整備參考，非即時淹水預報）。2026-12-25 實測免金鑰可達。",
 layerVillages:"村里界與人口",layerShelters:"避難收容所",layerFloodShelters:"水災避難據點",layerResources:"救災資源點位",
+layerLiveCams:"即時影像（官方連結面板）",liveTitle:"即時影像（官方連結）",
+liveHint:"只提供官方連結入口，在新分頁開啟；本工具不嵌入、不代理串流，不假造座標或即時畫面。影像可用性與內容以來源網站為準。",
+liveWraTitle:"水利署防災即時影像",liveWraDesc:"各縣市河川、水門、滯洪池等防災即時影像。",liveWraSource:"來源：經濟部水利署防災即時影像（tw.live/wra）",
+liveTwTitle:"即時影像監視器",liveTwDesc:"台灣各地即時影像監視器入口（路況、景點天氣觀測等）。",liveTwSource:"來源：即時影像監視器（tw.live）",
+liveOpen:"在新分頁開啟",liveNote:"開啟外部網站後，請以該站標示的時間、位置與來源為準；無影像或無法判讀不代表安全。",linked:"官方連結",
 sourcesTitle:"資料來源與串接狀態",resultTitle:"影響評估結果",
 exportCsv:"匯出 CSV",exportJson:"匯出 JSON",bandsTitle:"深度分帶統計",villagesTitle:"受影響村里（人口估計前 20）",
 facilitiesTitle:"範圍內避難與救災資源",
@@ -915,6 +942,11 @@ curveText:"Curve points (depth_m:ratio, comma separated)",curvePh:"0:0, 0.3:0.08
 layersTitle:"Layers",basemap:"Basemap",basemapNlsc:"NLSC e-Map (National Land Surveying and Mapping Center)",
 layerWms:"Flood potential map (WRA WMS, no key)",opacity:"Opacity",wmsSource:"Source: WRA 3rd-generation flood-potential map (published 2022-08-15; fixed-rainfall scenario simulation, preparedness only, not a realtime forecast). Live-tested 2026-12-25: reachable without a key.",
 layerVillages:"Village boundaries and population",layerShelters:"Shelters",layerFloodShelters:"Flood shelters",layerResources:"Rescue resources",
+layerLiveCams:"Live cameras (official-link panel)",liveTitle:"Live cameras (official links)",
+liveHint:"Official link entries only, opened in a new tab. This tool does not embed or proxy any stream and fabricates no coordinates or live imagery. Availability and content are governed by the source sites.",
+liveWraTitle:"WRA disaster-prevention live cameras",liveWraDesc:"Live cameras for rivers, water gates and detention ponds across counties and cities.",liveWraSource:"Source: Water Resources Agency disaster-prevention live cameras (tw.live/wra)",
+liveTwTitle:"Live camera monitor",liveTwDesc:"Entry point for live cameras across Taiwan (traffic, scenic-area weather observation and more).",liveTwSource:"Source: Live camera monitor (tw.live)",
+liveOpen:"Open in new tab",liveNote:"After opening an external site, rely on the time, location and source shown there; missing imagery or an unreadable view does not mean conditions are safe.",linked:"official link",
 sourcesTitle:"Data sources and connection status",resultTitle:"Impact assessment results",
 exportCsv:"Export CSV",exportJson:"Export JSON",bandsTitle:"Depth-band statistics",villagesTitle:"Affected villages (top 20 by estimated population)",
 facilitiesTitle:"Shelters and rescue resources inside the extent",
@@ -1143,9 +1175,11 @@ function renderSources(){
   $("sourcesBox").innerHTML=sources.map(s=>{
     const badge=s.status==="connected"?`<span class="badge b-ok">${t().connected}</span>`
       :s.status==="loaded"?`<span class="badge b-ok">${t().loaded}</span>`
+      :s.status==="linked"?`<span class="badge b-ok">${t().linked}</span>`
       :`<span class="badge b-no">${t().notConnected}</span>`;
     const key=s.key_required?` <span class="badge b-key">${t().keyRequired}</span>`:"";
-    return `<div class="src"><b>${esc(lang==="zh"?s.name_zh:s.name_en)}</b> ${badge}${key}<br>${esc(lang==="zh"?s.note_zh:s.note_en)}</div>`;
+    const link=s.url?`<br><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.url)}</a>`:"";
+    return `<div class="src"><b>${esc(lang==="zh"?s.name_zh:s.name_en)}</b> ${badge}${key}<br>${esc(lang==="zh"?s.note_zh:s.note_en)}${link}</div>`;
   }).join("");
 }
 $("exampleSel").addEventListener("change",()=>{
@@ -1301,6 +1335,8 @@ $("exportCsv").onclick=()=>{
 $("basemapSel").addEventListener("change",()=>setBasemap($("basemapSel").value));
 for(const id of["layerWms","layerVillages","layerShelters","layerFloodShelters","layerResources"])
   $(id).addEventListener("change",syncLayers);
+function syncLivePanel(){$("livePanel").style.display=$("layerLiveCams").checked?"block":"none";}
+$("layerLiveCams").addEventListener("change",syncLivePanel);
 $("wmsScenario").addEventListener("change",syncWms);
 $("wmsOpacity").addEventListener("input",()=>{
   $("wmsOpVal").textContent=$("wmsOpacity").value;
@@ -1319,7 +1355,7 @@ async function init(){
       fetch("/api/meta").then(r=>r.json())]);
     counties=c.counties;examples=e.examples;sources=m.sources;
   }catch(err){$("errBox").textContent=t().failed+err.message;}
-  applyI18n();setBasemap("osm");syncDepthBox();drawShape();syncLayers();compute();
+  applyI18n();setBasemap("osm");syncDepthBox();drawShape();syncLayers();syncLivePanel();compute();
 }
 init();
 </script>

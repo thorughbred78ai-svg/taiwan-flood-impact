@@ -40,6 +40,7 @@ Rust axum 單一服務（綁 `127.0.0.1:8907`，前端內嵌 binary、免金鑰�
 - **淹水潛勢 WMS**：經濟部水利署第三代淹水潛勢圖 10 情境（6/12/24 小時 × 150–650 mm），免金鑰串接，含深度圖例與透明度
 - **縣市可切換架構**：先桃園資料（529 里、人口 2,359,150、避難所 405、水災避難據點 292 已定位、救災資源 814、地址點約 111 萬本機載入）；其他縣市列於選單並誠實標示「資料尚未載入（架構預留）」
 - **圖層**：村里界/避難所/水災避難據點/救災資源、OSM 與 NLSC 電子地圖底圖切換
+- **即時影像（官方連結）**：圖層勾選可切換即時影像面板，內含[水利署防災即時影像 tw.live/wra](https://tw.live/wra/)（各縣市河川、水門、滯洪池）與[即時影像監視器 tw.live](https://tw.live/)兩個官方連結入口（新分頁開啟、標示來源）；本工具不嵌入、不代理串流，不假造座標或即時畫面，影像可用性與內容以來源網站為準
 - **匯出**：結果 CSV / JSON（含請求參數，可重現）
 - **雙語介面**：繁體中文 / English 即時切換（字典式 i18n、localStorage `taiwan-flood-impact-lang`、動態內容翻譯）
 
@@ -51,6 +52,7 @@ Rust axum 單一服務（綁 `127.0.0.1:8907`，前端內嵌 binary、免金鑰�
 | NLSC 電子地圖 WMTS、OpenStreetMap 圖磚 | 200，已串接為底圖 | 免金鑰 |
 | 桃園村里人口/避難所/資源（本機 `data/`，公開資料衍生） | 已載入（見 `data/README.md`） | — |
 | 桃園門牌地址點 CSV（約 111 萬點，91 MB） | 本機載入、不入 repo；缺檔時地址點標示未載入 | — |
+| 水利署防災即時影像 [tw.live/wra](https://tw.live/wra/)、即時影像監視器 [tw.live](https://tw.live/) | 2026-12-27 實測 200；僅官方連結入口（新分頁），不嵌入/代理串流、不假造座標或畫面 | 免金鑰 |
 | NCDR datahub 平原區淹水預警 | 入口 200；資料需申請 token，**未串接** | 需 token |
 | CWA opendata API（無授權碼實測） | 401，**未串接**、不硬寫金鑰 | 需授權碼 |
 
@@ -130,6 +132,7 @@ SFINCS（Deltares）、LISFLOOD-FP、Delft3D、TELEMAC 為 GPL 授權，HEC-RAS 
 - 人口村里級面積加權近似；地址點非戶數（含商業門牌）；損失參數為示範值，非官方核定
 - 目前僅桃園資料；其他縣市架構預留、未載入；地址點 CSV 不入 repo（見 `data/README.md`）
 - NCDR 淹水預警（需 token）、CWA 預報（需授權碼）未串接；不假造即時資料
+- 即時影像僅官方連結入口（tw.live/wra、tw.live），無內嵌串流與攝影機座標；無影像或無法判讀不代表安全
 - 僅綁 127.0.0.1、無登入；對外提供服務前請自行加反向代理與存取控制
 
 ---
@@ -156,6 +159,7 @@ A single Rust axum service (bound to `127.0.0.1:8907`, front end embedded in the
 - **Flood-potential WMS**: WRA 3rd-generation flood-potential map, 10 scenarios (6/12/24 h x 150-650 mm), connected without a key, with depth legend and opacity
 - **County-switchable architecture**: Taoyuan data first (529 villages, population 2,359,150, 405 shelters, 292 located flood shelters, 814 rescue resources, ~1.11M address points loaded locally); other counties appear in the selector honestly marked "data not loaded yet (architecture reserved)"
 - **Layers**: villages / shelters / flood shelters / rescue resources; OSM and NLSC e-Map basemaps
+- **Live cameras (official links)**: a layer checkbox toggles the live-camera panel with two official link entries - [WRA disaster-prevention live cameras tw.live/wra](https://tw.live/wra/) (rivers, water gates and detention ponds across counties/cities) and [Live camera monitor tw.live](https://tw.live/) - opened in a new tab with sources labelled. This tool embeds and proxies no stream and fabricates no coordinates or live imagery; availability and content are governed by the source sites
 - **Export**: result CSV / JSON including the request parameters for reproducibility
 - **Bilingual UI**: instant Traditional Chinese / English switching (dictionary i18n, localStorage `taiwan-flood-impact-lang`, dynamic-content translation)
 
@@ -167,6 +171,7 @@ A single Rust axum service (bound to `127.0.0.1:8907`, front end embedded in the
 | NLSC e-Map WMTS, OpenStreetMap tiles | 200, connected as basemaps | none |
 | Taoyuan villages/shelters/resources (local `data/`, derived from public open data) | loaded (see `data/README.md`) | - |
 | Taoyuan address-point CSV (~1.11M points, 91 MB) | loaded locally, not in repo; without it address counts are marked unavailable | - |
+| WRA disaster-prevention live cameras [tw.live/wra](https://tw.live/wra/), Live camera monitor [tw.live](https://tw.live/) | live-tested 2026-12-27: 200; official link entries only (new tab), no embedded/proxied stream, no fabricated coordinates or imagery | none |
 | NCDR datahub plain-area flood warning | portal 200; data requires a token, **not connected** | token |
 | CWA opendata API (tested without a code) | 401, **not connected**, no hard-coded key | authorization code |
 
@@ -225,6 +230,7 @@ SFINCS (Deltares), LISFLOOD-FP, Delft3D and TELEMAC are GPL-licensed; HEC-RAS / 
 - Population is a village-level area-weighted approximation; address points are not households (commercial addresses included); loss parameters are illustrative, not official
 - Taoyuan data only for now; other counties are architecture-reserved and not loaded; the address CSV is not in the repo (see `data/README.md`)
 - NCDR flood warnings (token) and CWA forecasts (authorization code) are not connected; no realtime data is fabricated
+- Live cameras are official link entries only (tw.live/wra, tw.live) with no embedded stream or camera coordinates; missing or unreadable imagery does not mean conditions are safe
 - Binds 127.0.0.1 only with no login; add a reverse proxy and access control before exposing it
 
 <!-- related-projects -->
