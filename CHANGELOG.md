@@ -4,6 +4,8 @@ All notable changes to taiwan-flood-impact are documented here.
 Format: Keep a Changelog; versioning: SemVer.
 
 ## [Unreleased]
+
+- Homepage entry card for recently added API features (synthetic editable example, bilingual, cannot_judge labelled).
 - Transparent flood-warning heuristic score and route depth check (not official warning).
 - hh-spec-v2 unified-spec migration (docs/CI/checker; no behaviour change).
 
