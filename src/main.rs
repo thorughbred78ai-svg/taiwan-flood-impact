@@ -951,6 +951,7 @@ async fn layer_resources(State(app): State<Arc<App>>) -> axum::response::Respons
 // Load/temperature: >=90C defers, >=85C downshifts (see ai_status.rs);
 // unreadable load/temperature is cannot_judge, never "idle/safe".
 mod ai_status;
+mod flood_warning;
 static AI_GATE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(true);
 async fn ai_status_h() -> axum::Json<serde_json::Value> {
@@ -988,6 +989,7 @@ async fn main() {
         .route("/api/meta", get(meta))
         .route("/api/examples", get(examples))
         .route("/api/impact", post(api_impact))
+        .route("/api/flood-warning/score", post(flood_warning::api_warning))
         .route("/api/layers/villages.geojson", get(layer_villages))
         .route("/api/layers/shelters.geojson", get(layer_shelters))
         .route("/api/layers/flood-shelters.geojson", get(layer_flood_shelters))
